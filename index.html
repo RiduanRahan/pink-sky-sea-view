@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hold the Sky — Pink Sky Sea View</title>
+  <style>
+    /* =====================================================================
+       Reset & Mobile-First Full-Viewport Setup
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #080614;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #fff0f6;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top delicate playback progress bar */
+    .top-progress-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 214, 234, 0.1);
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .top-progress-wrap.visible {
+      opacity: 1;
+    }
+
+    .top-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(90deg, #ff8ec2, #ffd89b, #c9dcff);
+      box-shadow: 0 0 12px rgba(255, 165, 210, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    /* =====================================================================
+       Overlay UI
+       ===================================================================== */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(env(safe-area-inset-top, 18px) + 12px) 18px calc(env(safe-area-inset-bottom, 16px) + 14px);
+      z-index: 10;
+    }
+
+    .header-area {
+      text-align: center;
+      max-width: 92vw;
+      transition: opacity 0.8s ease;
+    }
+
+    .app-title {
+      font-size: clamp(13px, 3.2vw, 15px);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 228, 240, 0.86);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .chapter-status {
+      margin-top: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(11px, 2.8vw, 12.5px);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 216, 234, 0.78);
+      min-height: 18px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .center-message {
+      text-align: center;
+      max-width: min(580px, 90vw);
+      padding: 0 10px;
+      margin-bottom: 8vh;
+    }
+
+    .invite-prompt {
+      font-style: italic;
+      font-size: clamp(18px, 4.8vw, 25px);
+      letter-spacing: 0.04em;
+      color: rgba(255, 240, 247, 0.94);
+      text-shadow: 0 2px 26px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 130, 185, 0.45);
+      animation: softPulse 3.2s ease-in-out infinite;
+      transition: opacity 0.5s ease;
+    }
+
+    .invite-prompt.hidden {
+      opacity: 0;
+      animation: none;
+    }
+
+    .ending-card {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 1.1s ease, transform 1.1s ease;
+      background: rgba(16, 10, 28, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 195, 224, 0.24);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .ending-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .ending-chapter {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 196, 224, 0.85);
+      margin-bottom: 8px;
+    }
+
+    .ending-quote {
+      font-style: italic;
+      font-size: clamp(17px, 4.4vw, 23px);
+      line-height: 1.52;
+      color: #fff6fa;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .ending-attribution {
+      margin-top: 10px;
+      font-size: clamp(11.5px, 2.9vw, 13px);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 218, 234, 0.78);
+    }
+
+    .replay-btn {
+      margin-top: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff2f8;
+      background: linear-gradient(135deg, rgba(255, 128, 182, 0.32), rgba(145, 118, 225, 0.32));
+      border: 1px solid rgba(255, 205, 228, 0.45);
+      border-radius: 999px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease;
+    }
+
+    .replay-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 128, 182, 0.48), rgba(145, 118, 225, 0.48));
+      transform: translateY(-1px);
+    }
+
+    /* =====================================================================
+       Bottom Floating Glass Pill
+       ===================================================================== */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .tier-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 10, 28, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 205, 230, 0.18);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      color: rgba(246, 226, 238, 0.68);
+      white-space: nowrap;
+    }
+
+    .tier-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.3s ease;
+    }
+
+    .tier-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 220, 236, 0.28);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+    }
+
+    .tier-item.armed.t1, .tier-item.active.t1 {
+      color: #ff9ec8;
+    }
+    .tier-item.armed.t1 .tier-dot, .tier-item.active.t1 .tier-dot {
+      background: #ff8ec0;
+      box-shadow: 0 0 10px #ff78b2;
+      transform: scale(1.3);
+    }
+
+    .tier-item.armed.t2, .tier-item.active.t2 {
+      color: #cde0ff;
+    }
+    .tier-item.armed.t2 .tier-dot, .tier-item.active.t2 .tier-dot {
+      background: #c4daff;
+      box-shadow: 0 0 10px #9ec2ff;
+      transform: scale(1.3);
+    }
+
+    .tier-item.armed.t3, .tier-item.active.t3 {
+      color: #ffe29e;
+    }
+    .tier-item.armed.t3 .tier-dot, .tier-item.active.t3 .tier-dot {
+      background: #ffd982;
+      box-shadow: 0 0 12px #ffc857;
+      transform: scale(1.3);
+    }
+
+    .sep {
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: rgba(255, 220, 236, 0.28);
+    }
+
+    .audio-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 205, 230, 0.2);
+      background: rgba(15, 10, 28, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 232, 244, 0.82);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .audio-btn.on {
+      border-color: rgba(255, 185, 220, 0.55);
+      color: #ffd4e8;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.65; transform: scale(0.99); }
+      50% { opacity: 1; transform: scale(1.015); }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-progress-wrap" id="topProgressWrap">
+    <div class="top-progress-bar" id="topProgressBar"></div>
+  </div>
+
+  <canvas id="sceneCanvas"></canvas>
+
+  <div class="ui-layer">
+    <div class="header-area">
+      <div class="app-title">Hold the Sky</div>
+      <div class="chapter-status" id="chapterStatus"></div>
+    </div>
+
+    <div class="center-message">
+      <div class="invite-prompt" id="invitePrompt">Touch &amp; hold to awaken the sky</div>
+      <div class="ending-card" id="endingCard">
+        <div class="ending-chapter" id="endingChapter"></div>
+        <div class="ending-quote" id="endingQuote"></div>
+        <div class="ending-attribution" id="endingAttribution">Rumi-inspired · In the spirit of Rumi</div>
+        <button class="replay-btn" id="replayBtn" type="button">Replay / Touch Again</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="tier-pill">
+        <div class="tier-item t1" id="tier1"><span class="tier-dot"></span><span>1s · 10s Sun</span></div>
+        <span class="sep"></span>
+        <div class="tier-item t2" id="tier2"><span class="tier-dot"></span><span>2s · 20s Moon</span></div>
+        <span class="sep"></span>
+        <div class="tier-item t3" id="tier3"><span class="tier-dot"></span><span>3s+ · 30s Meteors</span></div>
+      </div>
+
+      <button class="audio-btn" id="audioBtn" type="button" aria-label="Toggle ambient chimes" title="Toggle ambient chimes">
+        <svg id="audioIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===================================================================
+         DOM & Canvas Setup
+         =================================================================== */
+      const canvas = document.getElementById("sceneCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const topProgressWrap = document.getElementById("topProgressWrap");
+      const topProgressBar = document.getElementById("topProgressBar");
+      const chapterStatus = document.getElementById("chapterStatus");
+      const invitePrompt = document.getElementById("invitePrompt");
+      const endingCard = document.getElementById("endingCard");
+      const endingChapter = document.getElementById("endingChapter");
+      const endingQuote = document.getElementById("endingQuote");
+      const replayBtn = document.getElementById("replayBtn");
+
+      const tier1 = document.getElementById("tier1");
+      const tier2 = document.getElementById("tier2");
+      const tier3 = document.getElementById("tier3");
+
+      const audioBtn = document.getElementById("audioBtn");
+      const audioIcon = document.getElementById("audioIcon");
+
+      let W = 0;
+      let H = 0;
+      let DPR = 1;
+      let horizonY = 0;
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        horizonY = H * 0.64;
+        seedScene();
+      }
+
+      /* ===================================================================
+         Optional Web Audio Ambient Chime (Muted by Default)
+         =================================================================== */
+      let audioEnabled = false;
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playChime(freqs, duration = 2.4, gainLevel = 0.032) {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(gainLevel, now + idx * 0.12 + 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + duration + 0.08);
+        });
+      }
+
+      audioBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+      audioBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        audioEnabled = !audioEnabled;
+        audioBtn.classList.toggle("on", audioEnabled);
+        if (audioEnabled) {
+          ensureAudio();
+          audioIcon.innerHTML = `
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          `;
+          playChime([523.25, 659.25], 1.4, 0.025);
+        } else {
+          audioIcon.innerHTML = `
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          `;
+        }
+      });
+
+      /* ===================================================================
+         Color & Math Helpers
+         =================================================================== */
+      const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smooth = (t) => {
+        const c = clamp(t);
+        return c * c * (3 - 2 * c);
+      };
+
+      function lerpColor(c1, c2, t) {
+        const k = clamp(t);
+        return [
+          Math.round(c1[0] + (c2[0] - c1[0]) * k),
+          Math.round(c1[1] + (c2[1] - c1[1]) * k),
+          Math.round(c1[2] + (c2[2] - c1[2]) * k)
+        ];
+      }
+
+      const rgba = (c, a = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${clamp(a)})`;
+
+      const SKY = {
+        dawn:     [[88, 56, 138],  [222, 128, 174], [255, 192, 206]],
+        day:      [[72, 152, 232], [164, 210, 248], [244, 212, 228]],
+        pinkSet:  [[72, 34, 112],  [224, 92, 154],  [255, 156, 192]],
+        dusk:     [[24, 16, 56],   [86, 40, 108],   [176, 86, 138]],
+        moonSky:  [[9, 12, 40],    [34, 34, 88],    [102, 76, 146]],
+        deepSky:  [[5, 6, 26],     [18, 18, 58],    [54, 34, 88]]
+      };
+
+      function blendSky(a, b, t) {
+        return [
+          lerpColor(a[0], b[0], t),
+          lerpColor(a[1], b[1], t),
+          lerpColor(a[2], b[2], t)
+        ];
+      }
+
+      /* ===================================================================
+         True East-to-West Arcs (Left = East, Right = West)
+         =================================================================== */
+      function getEastToWestArc(u, arcHeight, parallaxX = 0) {
+        const x = W * (0.08 + 0.84 * clamp(u, 0, 1)) + parallaxX;
+        const y = horizonY + 14 - Math.sin(clamp(u, 0, 1) * Math.PI) * arcHeight;
+        return { x, y };
+      }
+
+      /* ===================================================================
+         Scene Entities: Stars, Clouds, Birds, Boat, Meteors, Embers
+         =================================================================== */
+      let stars = [];
+      let clouds = [];
+      let birds = [];
+      let meteors = [];
+      let embers = [];
+      let boatX = -140;
+      let boatDir = 1;
+
+      function seedScene() {
+        const starCount = Math.min(200, Math.floor((W * H) / 4800));
+        stars = Array.from({ length: starCount }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * (horizonY * 0.92),
+          r: Math.random() * 1.45 + 0.45,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.003 + 0.0012
+        }));
+
+        clouds = Array.from({ length: 7 }, (_, i) => ({
+          x: (i / 7) * W + Math.random() * 90,
+          y: horizonY * (0.16 + Math.random() * 0.42),
+          speed: 0.16 + Math.random() * 0.24,
+          scale: 0.72 + Math.random() * 0.55
+        }));
+
+        birds = Array.from({ length: 8 }, (_, i) => ({
+          x: -60 - i * 95,
+          y: horizonY * (0.24 + Math.random() * 0.34),
+          speed: 0.65 + Math.random() * 0.45,
+          flapPhase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function spawnMeteor(angle, delay) {
+        const palette = [
+          [255, 224, 156], // gold
+          [255, 168, 212], // rose pink
+          [224, 242, 255]  // silver-white
+        ];
+        const col = palette[Math.floor(Math.random() * palette.length)];
+        const startX = W * (0.04 + Math.random() * 0.82);
+        const startY = -20 + Math.random() * (horizonY * 0.26);
+        const speed = 7.2 + Math.random() * 2.2;
+        meteors.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          decay: 0.0074 + Math.random() * 0.0025,
+          len: 110 + Math.random() * 70,
+          delay: delay || 0,
+          col
+        });
+      }
+
+      function spawnEmbers(x, y, col, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 0.3 + Math.random() * 1.5;
+          embers.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 0.15,
+            life: 0.9,
+            decay: 0.016 + Math.random() * 0.016,
+            r: 0.9 + Math.random() * 1.5,
+            col
+          });
+        }
+      }
+
+      /* ===================================================================
+         Story Tiers & Rumi-Inspired Endings
+         =================================================================== */
+      const STORIES = {
+        1: {
+          label: "Chapter I · Sunrise to Sunset",
+          duration: 10,
+          quote: "“Be like the sun in grace and warmth—even as you sink below the horizon, leave the sky painted in rose and gold.”"
+        },
+        2: {
+          label: "Chapter II · Sunset to Mid-Sky Moonlight",
+          duration: 20,
+          quote: "“Do not grieve over what you lose; the moon climbs the quiet sea only so the dark can remember how to glow.”"
+        },
+        3: {
+          label: "Chapter III · Full Journey & Meteorite Shower",
+          duration: 30,
+          quote: "“What you are seeking is seeking you—every falling star is a lantern carried across the night for your heart.”"
+        }
+      };
+
+      let mode = "idle"; // "idle" | "holding" | "playing" | "ended"
+      let activePointerId = null;
+      let pointerNormX = 0.5;
+      let pointerNormY = 0.5;
+      let holdElapsed = 0;
+      let holdTickTier = 0;
+      let warmthInfluence = 0.45; // influenced by thumb movement
+
+      let activeTier = 0; // 1, 2, or 3
+      let playElapsed = 0;
+      let lastMeteorTime = 0;
+      let meteorClock = 0;
+      let seaFlash = 0;
+
+      function syncTierDots(armedTier, playingTier) {
+        tier1.classList.toggle("armed", armedTier === 1);
+        tier2.classList.toggle("armed", armedTier === 2);
+        tier3.classList.toggle("armed", armedTier === 3);
+
+        tier1.classList.toggle("active", playingTier === 1);
+        tier2.classList.toggle("active", playingTier === 2);
+        tier3.classList.toggle("active", playingTier === 3);
+      }
+
+      function getHoldTier(sec) {
+        if (sec >= 3.0) return 3;
+        if (sec >= 2.0) return 2;
+        if (sec >= 1.0) return 1;
+        return 0;
+      }
+
+      function startStory(tier) {
+        activeTier = tier;
+        mode = "playing";
+        playElapsed = 0;
+        lastMeteorTime = 0;
+        meteorClock = 0.4;
+        meteors = [];
+        embers = [];
+
+        invitePrompt.classList.add("hidden");
+        endingCard.classList.remove("visible");
+        topProgressWrap.classList.add("visible");
+        topProgressBar.style.width = "0%";
+        syncTierDots(0, tier);
+
+        if (tier === 1) playChime([392, 493.88, 587.33], 2.2, 0.032);
+        if (tier === 2) playChime([329.63, 440, 523.25], 2.6, 0.032);
+        if (tier === 3) playChime([523.25, 659.25, 783.99, 1046.5], 3.0, 0.035);
+      }
+
+      function finishStory(tier) {
+        mode = "ended";
+        topProgressWrap.classList.remove("visible");
+        chapterStatus.textContent = `${STORIES[tier].label} · Complete`;
+        endingChapter.textContent = STORIES[tier].label;
+        endingQuote.textContent = STORIES[tier].quote;
+        endingCard.classList.add("visible");
+        playChime([440, 554.37, 659.25], 2.8, 0.03);
+      }
+
+      function resetToIdle() {
+        mode = "idle";
+        activeTier = 0;
+        holdElapsed = 0;
+        playElapsed = 0;
+        topProgressWrap.classList.remove("visible");
+        topProgressBar.style.width = "0%";
+        endingCard.classList.remove("visible");
+        invitePrompt.classList.remove("hidden");
+        chapterStatus.textContent = "Hold 1s (Sun) · 2s (Moon) · 3s+ (Meteors)";
+        syncTierDots(0, 0);
+      }
+
+      replayBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+      replayBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetToIdle();
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        pointerNormX = clamp(e.clientX / Math.max(1, W));
+        pointerNormY = clamp(e.clientY / Math.max(1, H));
+        if (audioEnabled) ensureAudio();
+
+        if (mode === "ended") {
+          resetToIdle();
+        }
+
+        mode = "holding";
+        holdElapsed = 0;
+        holdTickTier = 0;
+        endingCard.classList.remove("visible");
+        invitePrompt.classList.add("hidden");
+        topProgressWrap.classList.remove("visible");
+        syncTierDots(0, 0);
+
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== activePointerId) return;
+        pointerNormX = clamp(e.clientX / Math.max(1, W));
+        pointerNormY = clamp(e.clientY / Math.max(1, H));
+        const targetWarmth = clamp(0.5 + (0.5 - pointerNormY) * 0.65 + (pointerNormX - 0.5) * 0.35);
+        warmthInfluence = lerp(warmthInfluence, targetWarmth, 0.25);
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
+        if (mode !== "holding") return;
+
+        const tier = getHoldTier(holdElapsed);
+        if (tier >= 1) {
+          startStory(tier);
+        } else {
+          resetToIdle();
+        }
+      }
+
+      canvas.addEventListener("pointerup", releasePointer);
+      canvas.addEventListener("pointercancel", releasePointer);
+
+      /* ===================================================================
+         Drawing Functions
+         =================================================================== */
+      function drawSky(colors) {
+        const g = ctx.createLinearGradient(0, 0, 0, horizonY);
+        g.addColorStop(0, rgba(colors[0]));
+        g.addColorStop(0.56, rgba(colors[1]));
+        g.addColorStop(1, rgba(colors[2]));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+      }
+
+      function drawStars(visibility, now) {
+        if (visibility <= 0.01) return;
+        for (const s of stars) {
+          const tw = 0.5 + 0.5 * Math.sin(now * s.speed + s.phase);
+          ctx.fillStyle = rgba([245, 232, 255], visibility * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawClouds(col, alpha, dt, parallaxX) {
+        if (alpha <= 0.02) return;
+        ctx.fillStyle = rgba(col, alpha);
+        for (const c of clouds) {
+          c.x += c.speed * (dt * 60);
+          if (c.x > W + 150) c.x = -150;
+          const x = c.x + parallaxX * 0.45;
+          const y = c.y;
+          const s = c.scale;
+          for (const [dx, dy, r] of [[0, 0, 22 * s], [28 * s, -8 * s, 32 * s], [60 * s, 0, 26 * s], [30 * s, 9 * s, 26 * s]]) {
+            ctx.beginPath();
+            ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawSun(u, visibility, parallaxX) {
+        if (visibility <= 0.01 || u < 0 || u > 1) return null;
+        const { x, y } = getEastToWestArc(u, horizonY * 0.7, parallaxX);
+        const lowFactor = 1 - Math.sin(u * Math.PI);
+        const glowCol = lerpColor([255, 224, 178], [255, 114, 168], clamp(lowFactor * 0.85 + warmthInfluence * 0.35));
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, horizonY);
+        ctx.clip();
+
+        for (const [rad, alpha] of [[135, 0.2], [88, 0.34], [58, 0.5]]) {
+          const rg = ctx.createRadialGradient(x, y, 0, x, y, rad);
+          rg.addColorStop(0, rgba(glowCol, alpha * visibility));
+          rg.addColorStop(1, rgba(glowCol, 0));
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = rgba(lerpColor([255, 245, 195], [255, 118, 162], lowFactor * 0.75 + warmthInfluence * 0.25), visibility);
+        ctx.beginPath();
+        ctx.arc(x, y, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        return { x, y, visibility, color: glowCol };
+      }
+
+      function drawMoon(u, visibility, skyMidCol, parallaxX) {
+        if (visibility <= 0.01 || u < 0 || u > 1) return null;
+        const { x, y } = getEastToWestArc(u, horizonY * 0.65, parallaxX * 0.7);
+        const r = 32;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, horizonY);
+        ctx.clip();
+
+        const mg = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 4.4);
+        mg.addColorStop(0, rgba([224, 236, 255], 0.38 * visibility));
+        mg.addColorStop(0.55, rgba([230, 180, 235], 0.14 * visibility));
+        mg.addColorStop(1, rgba([110, 120, 220], 0));
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 4.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = rgba([244, 246, 255], visibility);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crescent shadow
+        ctx.fillStyle = rgba(skyMidCol, 0.72 * visibility);
+        ctx.beginPath();
+        ctx.arc(x - 13, y - 8, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        return { x, y, visibility };
+      }
+
+      function drawBirds(visibility, now, dt) {
+        if (visibility <= 0.02) return;
+        ctx.strokeStyle = rgba([30, 20, 48], 0.78 * visibility);
+        ctx.lineWidth = 1.8;
+        for (const b of birds) {
+          b.x += b.speed * (dt * 60);
+          if (b.x > W + 70) {
+            b.x = -60;
+            b.y = horizonY * (0.24 + Math.random() * 0.34);
+          }
+          const flap = Math.sin(now * 0.009 + b.flapPhase) * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(b.x - 10, b.y + flap);
+          ctx.quadraticCurveTo(b.x - 5, b.y - 6 - flap * 0.3, b.x, b.y);
+          ctx.quadraticCurveTo(b.x + 5, b.y - 6 - flap * 0.3, b.x + 10, b.y + flap);
+          ctx.stroke();
+        }
+      }
+
+      function drawMeteors(dt) {
+        const f = dt * 60; // frame-rate independent motion
+        const prevOp = ctx.globalCompositeOperation;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          if (m.delay > 0) { m.delay -= dt; continue; }
+          m.x += m.vx * f;
+          m.y += m.vy * f;
+          m.life -= m.decay * f;
+
+          if (embers.length < 140 && Math.random() < 0.3 * f) {
+            embers.push({
+              x: m.x, y: m.y,
+              vx: (Math.random() - 0.5) * 0.5,
+              vy: (Math.random() - 0.5) * 0.5,
+              life: 0.7, decay: 0.026,
+              r: 0.8 + Math.random() * 1.0,
+              col: m.col
+            });
+          }
+
+          if (m.y >= horizonY - 8) {
+            spawnEmbers(m.x, horizonY - 6, m.col, 8);
+            seaFlash = Math.min(1, seaFlash + 0.14);
+            meteors.splice(i, 1);
+            continue;
+          }
+          if (m.life <= 0 || m.x > W + 200) {
+            meteors.splice(i, 1);
+            continue;
+          }
+
+          // gentle fade in at birth and fade out at the end (no popping)
+          const alpha = smooth(clamp((1 - m.life) / 0.14)) * smooth(clamp(m.life / 0.4));
+          const sp = Math.hypot(m.vx, m.vy);
+          const tx = m.x - (m.vx / sp) * m.len;
+          const ty = m.y - (m.vy / sp) * m.len;
+          const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+          grad.addColorStop(0, rgba([255, 252, 248], 1));
+          grad.addColorStop(0.3, rgba(m.col, 0.85));
+          grad.addColorStop(1, rgba(m.col, 0));
+          ctx.strokeStyle = grad;
+
+          // soft glow + bright core
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+
+          // glowing head
+          ctx.fillStyle = rgba([255, 250, 244], 1);
+          ctx.beginPath(); ctx.arc(m.x, m.y, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (let i = embers.length - 1; i >= 0; i--) {
+          const e = embers[i];
+          e.x += e.vx * f;
+          e.y += e.vy * f;
+          e.vy += 0.015 * f;
+          e.life -= e.decay * f;
+          if (e.life <= 0) {
+            embers.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = rgba(e.col, e.life * 0.9);
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r * e.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = prevOp;
+      }
+
+      function drawSeaAndBoat(now, dt, seaTop, seaBot, sunInfo, moonInfo, lanternGlow) {
+        const seaH = H - horizonY;
+        const sg = ctx.createLinearGradient(0, horizonY, 0, H);
+        sg.addColorStop(0, rgba(seaTop));
+        sg.addColorStop(1, rgba(seaBot));
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, horizonY, W, seaH);
+
+        if (seaFlash > 0.01) {
+          const fg = ctx.createLinearGradient(0, horizonY, 0, horizonY + seaH * 0.48);
+          fg.addColorStop(0, rgba([255, 206, 232], seaFlash * 0.2));
+          fg.addColorStop(1, rgba([255, 206, 232], 0));
+          ctx.fillStyle = fg;
+          ctx.fillRect(0, horizonY, W, seaH * 0.48);
+        }
+
+        // Sun reflection path
+        if (sunInfo && sunInfo.visibility > 0.05) {
+          for (let i = 0; i < 36; i++) {
+            const p = i / 36;
+            const y = horizonY + 5 + p * p * seaH * 0.78;
+            const wob = Math.sin(now * 0.0026 + i * 0.7) * (7 + p * 16);
+            const width = 26 + p * 120;
+            ctx.strokeStyle = rgba(sunInfo.color, (1 - p * 0.75) * sunInfo.visibility * 0.52);
+            ctx.lineWidth = 1.6 + p * 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sunInfo.x - width * 0.5 + wob, y);
+            ctx.lineTo(sunInfo.x + width * 0.5 + wob, y);
+            ctx.stroke();
+          }
+        }
+
+        // Moon reflection path
+        if (moonInfo && moonInfo.visibility > 0.05) {
+          for (let i = 0; i < 34; i++) {
+            const p = i / 34;
+            const y = horizonY + 6 + p * p * seaH * 0.8;
+            const wob = Math.sin(now * 0.0022 + i * 0.8) * (5 + p * 13);
+            const width = 18 + p * 92;
+            ctx.strokeStyle = rgba([218, 230, 255], (1 - p * 0.72) * moonInfo.visibility * 0.45);
+            ctx.lineWidth = 1.4 + p * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(moonInfo.x - width * 0.5 + wob, y);
+            ctx.lineTo(moonInfo.x + width * 0.5 + wob, y);
+            ctx.stroke();
+          }
+        }
+
+        // Moving waves
+        ctx.strokeStyle = rgba([255, 212, 232], 0.22);
+        ctx.lineWidth = 1.5;
+        for (let r = 0; r < 7; r++) {
+          const wy = horizonY + 18 + r * (seaH / 8.5);
+          for (let wx = -40; wx < W + 40; wx += 78) {
+            const off = Math.sin(now * 0.002 + r + wx * 0.01) * 12;
+            ctx.beginPath();
+            ctx.arc(wx + off + 20, wy + 5, 19, Math.PI * 0.12, Math.PI * 0.88);
+            ctx.stroke();
+          }
+        }
+
+        // Distant headland + palm silhouettes on left
+        ctx.fillStyle = "rgb(24, 16, 46)";
+        ctx.beginPath();
+        ctx.ellipse(W * 0.06, horizonY + 8, Math.max(150, W * 0.19), 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sway = Math.sin(now * 0.0014) * 3;
+        for (const [px, ph] of [[W * 0.075, 62], [W * 0.12, 48]]) {
+          ctx.strokeStyle = "rgb(18, 12, 34)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(px, horizonY - 8);
+          ctx.lineTo(px + 10 + sway, horizonY - ph);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.6;
+          for (const ang of [-0.9, -0.45, 0, 0.45, 0.9]) {
+            const ex = px + 10 + sway + Math.sin(ang) * 34;
+            const ey = horizonY - ph - Math.cos(ang) * 12 + Math.abs(ang) * 16;
+            ctx.beginPath();
+            ctx.moveTo(px + 10 + sway, horizonY - ph);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+          }
+        }
+
+        // Sailing boat with fisherman & lantern
+        boatX += boatDir * 0.45 * (dt * 60);
+        if (boatX > W + 140) boatDir = -1;
+        if (boatX < -140) boatDir = 1;
+
+        const by = horizonY + seaH * 0.34 + Math.sin(now * 0.003 + boatX * 0.02) * 3;
+        ctx.save();
+        ctx.translate(boatX, by);
+        ctx.scale(boatDir, 1);
+
+        // Hull
+        ctx.fillStyle = "rgb(16, 12, 30)";
+        ctx.beginPath();
+        ctx.moveTo(-48, -4);
+        ctx.lineTo(-34, 12);
+        ctx.lineTo(36, 12);
+        ctx.lineTo(52, -12);
+        ctx.lineTo(38, -1);
+        ctx.lineTo(-36, -1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mast & sails
+        ctx.strokeStyle = "rgb(16, 12, 30)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(2, -2);
+        ctx.lineTo(2, -68);
+        ctx.stroke();
+
+        const wave = Math.sin(now * 0.004) * 4;
+        ctx.fillStyle = "rgba(255, 206, 228, 0.9)";
+        ctx.beginPath();
+        ctx.moveTo(2, -66);
+        ctx.lineTo(2, -11);
+        ctx.lineTo(38 + wave, -14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fisherman
+        ctx.fillStyle = "rgb(16, 12, 30)";
+        ctx.beginPath();
+        ctx.arc(-30, -18, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lantern
+        const lx = 44;
+        const ly = -20;
+        if (lanternGlow > 0.15) {
+          const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 28);
+          lg.addColorStop(0, `rgba(255, 192, 96, ${0.65 * lanternGlow})`);
+          lg.addColorStop(1, "rgba(255, 192, 96, 0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgb(255, 212, 118)";
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Sandy foreground shore
+        ctx.fillStyle = rgba(lerpColor([64, 42, 74], [24, 18, 42], 1 - lanternGlow * 0.4), 0.95);
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, H + 16, W * 0.68, 44, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawHoldRing() {
+        if (mode !== "holding") return;
+        const x = pointerNormX * W;
+        const y = pointerNormY * H;
+        const r = 40;
+        const progress = clamp(holdElapsed / 3.0);
+        const tier = getHoldTier(holdElapsed);
+        const ringCol = tier === 3 ? [255, 224, 144] : tier === 2 ? [196, 220, 255] : [255, 152, 198];
+
+        const aura = ctx.createRadialGradient(x, y, 2, x, y, r * 2.2);
+        aura.addColorStop(0, rgba(ringCol, 0.28));
+        aura.addColorStop(1, rgba(ringCol, 0));
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 240, 248, 0.22)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba(ringCol, 0.95);
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff5fa";
+        ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const text = tier === 3 ? "3s ★" : tier === 2 ? "2s" : tier === 1 ? "1s" : `${holdElapsed.toFixed(1)}s`;
+        ctx.fillText(text, x, y);
+      }
+
+      /* ===================================================================
+         Main Loop
+         =================================================================== */
+      let prevNow = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - prevNow) / 1000);
+        prevNow = now;
+        seaFlash = Math.max(0, seaFlash - dt * 0.75);
+
+        const parallaxX = (pointerNormX - 0.5) * 28;
+        let skyColors = blendSky(SKY.dusk, SKY.pinkSet, warmthInfluence * 0.65);
+        let sunU = -1;
+        let sunVis = 0;
+        let moonU = -1;
+        let moonVis = 0;
+        let starVis = 0.28;
+        let birdVis = 0.25;
+        let cloudCol = lerpColor([148, 96, 152], [255, 174, 210], warmthInfluence);
+        let cloudAlpha = 0.42;
+        let lanternGlow = 0.65;
+
+        if (mode === "holding") {
+          holdElapsed += dt;
+          const tier = getHoldTier(holdElapsed);
+          syncTierDots(tier, 0);
+
+          if (tier > holdTickTier) {
+            holdTickTier = tier;
+            playChime(tier === 3 ? [659.25, 783.99] : [440 + tier * 65], 1.1, 0.025);
+          }
+
+          const hintText =
+            tier === 3 ? "Release for 30s Journey & Meteor Shower" :
+            tier === 2 ? "Release for 20s Moonlight · Hold to 3s for Meteors" :
+            tier === 1 ? "Release for 10s Sunrise–Sunset · Hold to 2s for Moon" :
+            `Holding ${holdElapsed.toFixed(1)}s — reach 1s for Sunset`;
+          chapterStatus.textContent = hintText;
+
+          if (holdElapsed < 2.0) {
+            skyColors = blendSky(SKY.dusk, SKY.pinkSet, clamp(holdElapsed / 2));
+            starVis = 0.25;
+          } else if (holdElapsed < 3.0) {
+            skyColors = blendSky(SKY.pinkSet, SKY.moonSky, clamp(holdElapsed - 2));
+            starVis = 0.7;
+          } else {
+            skyColors = blendSky(SKY.moonSky, SKY.deepSky, smooth(clamp(holdElapsed - 3)));
+            starVis = lerp(0.7, 0.96, smooth(clamp(holdElapsed - 3)));
+          }
+        } else if (mode === "playing") {
+          playElapsed += dt;
+          const story = STORIES[activeTier];
+          const pct = clamp(playElapsed / story.duration);
+          topProgressBar.style.width = `${(pct * 100).toFixed(2)}%`;
+          const remaining = Math.max(0, Math.ceil(story.duration - playElapsed));
+          chapterStatus.textContent = `${story.label} · ${remaining}s`;
+
+          if (activeTier === 1) {
+            // 10s: East-to-West Sun rise to set
+            sunU = pct;
+            sunVis = 1 - smooth((pct - 0.9) / 0.1) * 0.65;
+            skyColors = pct < 0.25 ? blendSky(SKY.dawn, SKY.day, pct / 0.25)
+              : pct < 0.72 ? blendSky(SKY.day, SKY.pinkSet, (pct - 0.25) / 0.47)
+              : blendSky(SKY.pinkSet, SKY.dusk, (pct - 0.72) / 0.28);
+            birdVis = Math.sin(pct * Math.PI) * 0.95;
+            starVis = pct > 0.78 ? (pct - 0.78) / 0.22 * 0.55 : 0.08;
+            lanternGlow = 0.25 + smooth((pct - 0.65) / 0.35) * 0.75;
+            if (playElapsed >= story.duration) finishStory(1);
+          } else if (activeTier === 2) {
+            // 20s: Sunrise -> Sunset (0..12s) then Moon East-to-West settling in mid-sky (12..20s)
+            if (pct <= 0.6) {
+              const p = pct / 0.6;
+              sunU = p;
+              sunVis = 1 - smooth((p - 0.88) / 0.12) * 0.7;
+              skyColors = p < 0.3 ? blendSky(SKY.dawn, SKY.day, p / 0.3) : blendSky(SKY.day, SKY.pinkSet, (p - 0.3) / 0.7);
+              birdVis = Math.sin(p * Math.PI) * 0.9;
+              starVis = p > 0.78 ? (p - 0.78) / 0.22 * 0.6 : 0.05;
+              lanternGlow = 0.3 + p * 0.5;
+            } else {
+              const mp = (pct - 0.6) / 0.4;
+              moonU = lerp(0.08, 0.52, smooth(mp)); // East-to-West arc settling gracefully in mid-sky
+              moonVis = smooth(mp / 0.2);
+              skyColors = blendSky(SKY.pinkSet, SKY.moonSky, smooth(mp / 0.45));
+              cloudCol = [74, 72, 134];
+              cloudAlpha = 0.32;
+              starVis = lerp(0.55, 0.92, smooth(mp));
+              lanternGlow = 1;
+            }
+            if (playElapsed >= story.duration) finishStory(2);
+          } else if (activeTier === 3) {
+            // 30s: Full journey (0..11s Sun, 11..19s Moon arc, 19..30s Meteorite Shower under moonlight)
+            if (pct < 0.36) {
+              const p = pct / 0.36;
+              sunU = p;
+              sunVis = 1 - smooth((p - 0.88) / 0.12) * 0.7;
+              skyColors = p < 0.5 ? blendSky(SKY.dawn, SKY.day, p * 2) : blendSky(SKY.day, SKY.pinkSet, (p - 0.5) * 2);
+              birdVis = Math.sin(p * Math.PI) * 0.85;
+              starVis = p > 0.8 ? (p - 0.8) / 0.2 * 0.6 : 0.05;
+              lanternGlow = 0.3 + p * 0.6;
+            } else if (pct < 0.64) {
+              const mp = (pct - 0.36) / 0.28;
+              const night = smooth((mp - 0.45) / 0.55); // 0 -> 1: moonlight deepens into the shower sky
+              const cm = smooth(mp / 0.5);
+              moonU = lerp(0.1, 0.55, smooth(mp));
+              moonVis = smooth(mp / 0.2) * (1 - 0.08 * night);
+              skyColors = mp < 0.45
+                ? blendSky(SKY.pinkSet, SKY.moonSky, smooth(mp / 0.45))
+                : blendSky(SKY.moonSky, SKY.deepSky, night);
+              cloudCol = lerpColor(cloudCol, lerpColor([62, 62, 122], [36, 36, 76], night), cm);
+              cloudAlpha = lerp(cloudAlpha, lerp(0.3, 0.24, night), cm);
+              starVis = lerp(0.6, 0.98, smooth(mp));
+              lanternGlow = lerp(0.9, 1, smooth(mp / 0.3));
+            } else {
+              skyColors = SKY.deepSky;
+              moonU = 0.55;
+              moonVis = 0.92;
+              starVis = 0.98;
+              cloudCol = [36, 36, 76];
+              cloudAlpha = 0.24;
+              lanternGlow = 1;
+
+              // Choreographed shower: calm start, building to a peak, then a gentle taper.
+              // All meteors share one direction, arriving in small staggered bursts.
+              const sp = clamp((pct - 0.64) / 0.36);
+              const env = smooth(sp / 0.22) * (1 - smooth((sp - 0.78) / 0.2));
+              meteorClock -= dt;
+              if (meteorClock <= 0 && sp < 0.88) {
+                const base = Math.PI * (0.2 + Math.random() * 0.06);
+                const n = env > 0.6 ? 2 + (Math.random() < 0.5 ? 1 : 0) : (env > 0.3 && Math.random() < 0.4 ? 2 : 1);
+                for (let k = 0; k < n; k++) {
+                  spawnMeteor(base + (Math.random() - 0.5) * 0.05, k * (0.12 + Math.random() * 0.12));
+                }
+                meteorClock = lerp(1.15, 0.5, env) + Math.random() * 0.3;
+              }
+            }
+            if (playElapsed >= story.duration) finishStory(3);
+          }
+        } else if (mode === "ended") {
+          if (activeTier === 1) {
+            skyColors = SKY.dusk;
+            starVis = 0.55;
+            lanternGlow = 1;
+          } else if (activeTier === 2) {
+            skyColors = SKY.moonSky;
+            moonU = 0.52;
+            moonVis = 1;
+            starVis = 0.92;
+            cloudCol = [74, 72, 134];
+            lanternGlow = 1;
+          } else {
+            skyColors = SKY.deepSky;
+            moonU = 0.55;
+            moonVis = 0.9;
+            starVis = 0.96;
+            cloudCol = [36, 36, 76];
+            lanternGlow = 1;
+          }
+        } else {
+          chapterStatus.textContent = "Hold 1s (Sun) · 2s (Moon) · 3s+ (Meteors)";
+        }
+
+        drawSky(skyColors);
+        drawStars(starVis, now);
+        drawClouds(cloudCol, cloudAlpha, dt, parallaxX);
+
+        const sunInfo = drawSun(sunU, sunVis, parallaxX);
+        const moonInfo = drawMoon(moonU, moonVis, skyColors[1], parallaxX);
+
+        drawBirds(birdVis, now, dt);
+        drawMeteors(dt);
+
+        const seaTop = lerpColor(skyColors[2], [28, 22, 66], 0.35);
+        const seaBot = lerpColor(skyColors[0], [6, 8, 28], 0.72);
+        drawSeaAndBoat(now, dt, seaTop, seaBot, sunInfo, moonInfo, lanternGlow);
+        drawHoldRing();
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("load", () => {
+        resize();
+        resetToIdle();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
